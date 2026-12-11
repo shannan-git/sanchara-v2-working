@@ -1,4 +1,4 @@
-console.log("SANCHARA SCRIPT LOADED");
+﻿console.log("SANCHARA SCRIPT LOADED");
 
 // =============================================
 // 1. CHAT ELEMENTS AND CONFIGURATION
@@ -8,7 +8,8 @@ const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const chatMessages = document.getElementById("chat-messages");
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:5000/api`;
+const API_URL =
+`${window.location.protocol}//${window.location.hostname}:5000/api`;
 
 let conversationId = sessionStorage.getItem(
     "sanchara_conversation_id"
@@ -386,7 +387,7 @@ function refreshTripButtons() {
         );
 
         button.classList.toggle("is-added", alreadyAdded);
-        button.textContent = alreadyAdded ? "Added ✓" : "Add to Trip";
+        button.textContent = alreadyAdded ? "Added" : "Add to Trip";
         button.disabled = alreadyAdded;
     });
 }
@@ -418,7 +419,7 @@ function renderMyTrip() {
 
         const icon = document.createElement("div");
         icon.classList.add("trip-destination-icon");
-        icon.textContent = destination.icon || "📍";
+        icon.textContent = destination.icon || "Distance:";
 
         const details = document.createElement("div");
 
@@ -461,13 +462,13 @@ function addDestinationToMyTrip(name, description, category) {
 
     if (alreadyExists) return;
 
-    let icon = "📍";
+    let icon = "Distance:";
 
-    if (category === "food") icon = "🍽️";
-    else if (category === "cafe") icon = "☕";
-    else if (category === "shopping") icon = "🛍️";
-    else if (category === "nature") icon = "🌳";
-    else if (category === "heritage") icon = "🏛️";
+    if (category === "food") icon = "Food";
+    else if (category === "cafe") icon = "Cafe";
+    else if (category === "shopping") icon = "Shopping";
+    else if (category === "nature") icon = "Nature";
+    else if (category === "heritage") icon = "Heritage";
 
     myTrip.push({
         name,
@@ -619,7 +620,7 @@ function renderJourneyStops() {
         // Individual remove button
         const removeButton = document.createElement("button");
         removeButton.className = "remove-journey-stop";
-        removeButton.textContent = "✕ Remove";
+        removeButton.textContent = "Remove";
         removeButton.type = "button";
         removeButton.title = `Remove ${destination.name}`;
 
@@ -792,7 +793,7 @@ function ensureOriginControls() {
     const gpsButton = document.createElement("button");
     gpsButton.type = "button";
     gpsButton.id = "use-current-location";
-    gpsButton.textContent = "◎ Use my current location";
+    gpsButton.textContent = "Use my current location";
 
     gpsButton.style.cssText =
         "padding:10px 14px;border:0;border-radius:8px;cursor:pointer;background:#176b66;color:white;";
@@ -831,7 +832,7 @@ function ensureOriginControls() {
 
         } finally {
             gpsButton.disabled = false;
-            gpsButton.textContent = "◎ Use my current location";
+            gpsButton.textContent = "Use my current location";
         }
     });
 
@@ -939,7 +940,7 @@ function displayJourneyResults(data, container) {
             if (index < stops.length - 1) {
                 const arrow = document.createElement("span");
 
-                arrow.textContent = "→";
+                arrow.textContent = "to";
 
                 arrow.style.cssText = `
                     color: #F5E9D0;
@@ -972,7 +973,7 @@ function displayJourneyResults(data, container) {
 
         const title = createText(
             "h4",
-            `Leg ${index + 1}: ${leg.from || "Starting point"} → ${leg.to || "Destination"}`,
+            `Leg ${index + 1}: ${leg.from || "Starting point"} to ${leg.to || "Destination"}`,
             `
                 color: #F5E9D0;
                 font-size: 18px;
@@ -1005,9 +1006,9 @@ function displayJourneyResults(data, container) {
             );
 
             const comparisonItems = [
-                ["⚡ Fastest", comparison.fastest],
-                ["💰 Cheapest", comparison.cheapest],
-                ["⭐ Recommended", comparison.recommended]
+                ["Fastest", comparison.fastest],
+                [" Cheapest", comparison.cheapest],
+                ["Recommended", comparison.recommended]
             ];
 
             comparisonItems.forEach(([label, option]) => {
@@ -1015,18 +1016,18 @@ function displayJourneyResults(data, container) {
 
                 if (option) {
                     details =
-                        `${option.name || "Route"} · ` +
-                        `${option.estimated_duration_min ?? "—"} min`;
+                        `${option.name || "Route"}  -  ` +
+                        `${option.estimated_duration_min ?? "--"} min`;
 
-                    if (label === "💰 Cheapest") {
+                    if (label === " Cheapest") {
                         const amount = option.fare?.amount;
 
                         details +=
                             amount == null
-                                ? " · Fare unavailable"
+                                ? "  -  Fare unavailable"
                                 : amount === 0
-                                ? " · Free"
-                                : ` · ₹${amount}`;
+                                ? "  -  Free"
+                                : `  -  INR ${amount}`;
                     }
                 }
 
@@ -1102,10 +1103,10 @@ function displayJourneyResults(data, container) {
             `;
 
             const summaryItems = [
-                `⏱ ${option.estimated_duration_min ?? "—"} min`,
-                `📍 ${option.total_distance_km ?? "—"} km`,
-                `🚶 Walking: ${option.walking_distance_km ?? "—"} km`,
-                `🔄 Transfers: ${option.transfers ?? "—"}`
+                `Time: ${option.estimated_duration_min ?? "--"} min`,
+                `Distance: ${option.total_distance_km ?? "--"} km`,
+                `Walking: ${option.walking_distance_km ?? "--"} km`,
+                `Transfers: ${option.transfers ?? "--"}`
             ];
 
             summaryItems.forEach(item => {
@@ -1136,11 +1137,11 @@ function displayJourneyResults(data, container) {
                 fareText = "Free";
             } else if (fare.amount != null) {
                 fareText =
-                    `₹${fare.amount} (${fare.status || "estimate"})`;
+                    `INR ${fare.amount} (${fare.status || "estimate"})`;
             }
 
             card.appendChild(
-                createText("p", `💰 Fare: ${fareText}`, `
+                createText("p", ` Fare: ${fareText}`, `
                     color: #F5E9D0;
                     font-weight: 600;
                     margin: 10px 0 16px;
@@ -1196,10 +1197,10 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `${segment.distance_km ?? "—"} km · ` +
-                            `${segment.duration_min ?? "—"} min` +
+                            `${segment.distance_km ?? "--"} km  -  ` +
+                            `${segment.duration_min ?? "--"} min` +
                             (segment.source
-                                ? ` · ${segment.source}`
+                                ? `  -  ${segment.source}`
                                 : ""),
                             `
                                 color: #F5E9D0;
@@ -1215,7 +1216,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `🚌 Bus Routes: ${
+                            `BUS Bus Routes: ${
                                 (segment.route_numbers || []).join(", ") ||
                                 "Unavailable"
                             }`,
@@ -1230,7 +1231,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Board at: ${segment.boarding_stop || "—"}`,
+                            `Board at: ${segment.boarding_stop || "--"}`,
                             `
                                 color: #F5E9D0;
                                 margin: 6px 0;
@@ -1242,7 +1243,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Get off at: ${segment.destination_stop || "—"}`,
+                            `Get off at: ${segment.destination_stop || "--"}`,
                             `
                                 color: #F5E9D0;
                                 margin: 6px 0;
@@ -1255,14 +1256,14 @@ function displayJourneyResults(data, container) {
                         createStopSequence(
                             segment.full_stop_sequence || [],
                             "#C65D16",
-                            "🚌 BUS STOP SEQUENCE"
+                            "BUS BUS STOP SEQUENCE"
                         )
                     );
 
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Bus travel time: ${segment.duration_min ?? "—"} min`,
+                            `Bus travel time: ${segment.duration_min ?? "--"} min`,
                             `
                                 color: #F5E9D0;
                                 margin: 12px 0 0;
@@ -1277,7 +1278,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `🚇 Metro Line: ${segment.line || "Metro"}`,
+                            `Metro Line: ${segment.line || "Metro"}`,
                             `
                                 color: #C4B5FD;
                                 font-weight: bold;
@@ -1289,7 +1290,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Board at: ${segment.boarding_station || "—"}`,
+                            `Board at: ${segment.boarding_station || "--"}`,
                             `
                                 color: #F5E9D0;
                                 margin: 6px 0;
@@ -1301,7 +1302,7 @@ function displayJourneyResults(data, container) {
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Exit at: ${segment.alighting_station || "—"}`,
+                            `Exit at: ${segment.alighting_station || "--"}`,
                             `
                                 color: #F5E9D0;
                                 margin: 6px 0;
@@ -1314,15 +1315,15 @@ function displayJourneyResults(data, container) {
                         createStopSequence(
                             segment.stations || [],
                             "#7C3AED",
-                            "🚇 METRO STATION SEQUENCE"
+                            "METRO STATION SEQUENCE"
                         )
                     );
 
                     segmentBox.appendChild(
                         createText(
                             "p",
-                            `Stops: ${segment.stop_count ?? "—"} · ` +
-                            `Ride time: ${segment.duration_min ?? "—"} min`,
+                            `Stops: ${segment.stop_count ?? "--"}  -  ` +
+                            `Ride time: ${segment.duration_min ?? "--"} min`,
                             `
                                 color: #F5E9D0;
                                 margin: 12px 0 0;
@@ -1510,3 +1511,5 @@ renderJourneyStops();
 refreshTripButtons();
 
 console.log("SANCHARA script initialized successfully.");
+
+

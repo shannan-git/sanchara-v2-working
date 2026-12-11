@@ -246,34 +246,90 @@ def load_metro_stations():
 
     return []
 def get_metro_route(origin_id, destination_id):
-    payload = {
-        "origin": origin_id,
-        "destination": destination_id,
-        "preference": "fastest"
-    }
-
+    """Route between stations using the included metro.json network data."""
     try:
-        result = subprocess.run(
-            "npx tsx src/engine/route-cli.ts",
-            input=json.dumps(payload),
-            capture_output=True,
-            text=True,
-            cwd=str(METRO_ROOT),
-            shell=True,
-            timeout=4
-        )
-
-        if result.returncode != 0:
+        data = json.loads(METRO_DATA.read_text(encoding="utf-8"))
+        lines, stations = data.get("lines", {}), data.get("stations", {})
+        transfer_data = data.get("transferSeconds", {})
+        if origin_id not in stations or destination_id not in stations or origin_id == destination_id:
             return None
 
-        response = json.loads(result.stdout)
+        graph = {}
+        def add_edge(a, b, seconds, km, kind):
+            graph.setdefault(a, []).append((b, float(seconds), float(km), kind))
 
-        if response.get("success"):
-            return response.get("route")
+        for line_id, line in lines.items():
+            for seg in line.get("segments", []):
+                a, b = (seg.get("from"), line_id), (seg.get("to"), line_id)
+                add_edge(a, b, seg.get("sec", 0), seg.get("km", 0), "ride")
+                add_edge(b, a, seg.get("sec", 0), seg.get("km", 0), "ride")
 
-        return None
+        for station_id, station in stations.items():
+            served = station.get("lines", [])
+            if len(served) < 2:
+                continue
+            walk_sec = float(transfer_data.get(station_id, 120))
+            for from_line in served:
+                for to_line in served:
+                    if from_line == to_line:
+                        continue
+                    hw = lines.get(to_line, {}).get("headwaySec", {})
+                    wait_sec = float(hw.get("offpeak") or hw.get("peak") or 0) / 2
+                    add_edge((station_id, from_line), (station_id, to_line), walk_sec + wait_sec, 0, "transfer")
 
-    except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
+        import heapq
+        dist, prev, heap = {}, {}, []
+        for line_id in stations[origin_id].get("lines", []):
+            n = (origin_id, line_id)
+            dist[n] = 0.0
+            heapq.heappush(heap, (0.0, n))
+        end_node = None
+        while heap:
+            cost, current = heapq.heappop(heap)
+            if cost != dist.get(current):
+                continue
+            if current[0] == destination_id:
+                end_node = current
+                break
+            for nxt, sec, km, kind in graph.get(current, []):
+                new_cost = cost + sec
+                if new_cost < dist.get(nxt, float("inf")):
+                    dist[nxt] = new_cost
+                    prev[nxt] = (current, sec, km, kind)
+                    heapq.heappush(heap, (new_cost, nxt))
+        if end_node is None:
+            return None
+
+        path, cur = [], end_node
+        while cur in prev:
+            previous, sec, km, kind = prev[cur]
+            path.append((cur, sec, km, kind))
+            cur = previous
+        path.reverse()
+        sequence_ids = [origin_id]
+        ride_km = ride_sec = transfer_sec = 0.0
+        changes = 0
+        for node, sec, km, kind in path:
+            if node[0] != sequence_ids[-1]:
+                sequence_ids.append(node[0])
+            if kind == "ride":
+                ride_km += km
+                ride_sec += sec
+            else:
+                transfer_sec += sec
+                changes += 1
+        sequence = [stations[sid].get("name", sid) for sid in sequence_ids]
+        boarding_line = path[0][0][1] if path else stations[origin_id]["lines"][0]
+        return {
+            "origin": origin_id, "destination": destination_id,
+            "preference": "fastest", "sequence": sequence,
+            "stationCount": max(0, len(sequence) - 1),
+            "totalKm": round(ride_km, 2), "rideSec": round(ride_sec),
+            "transferSec": round(transfer_sec), "totalSec": round(ride_sec + transfer_sec),
+            "lineChanges": changes, "boardingLine": boarding_line,
+            "finalLine": end_node[1]
+        }
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
         return None
 
 
